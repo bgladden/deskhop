@@ -672,6 +672,19 @@ img {
 .online {
   opacity: 0.5;
 }
+/* Screen layout editor */
+.layout-hint { font-size: 1.3rem; color: #606c76; max-width: 70em; }
+#layout-canvas { width: 100%; height: 320px; background: #f4f8fb; border: 2px solid #d7e5f0; touch-action: none; user-select: none; }
+#layout-canvas rect.monitor { cursor: grab; stroke: #384955; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#layout-canvas rect.monitor.A { fill: #beffa1; }
+#layout-canvas rect.monitor.B { fill: #b9d4f5; }
+#layout-canvas rect.monitor.dragging { cursor: grabbing; opacity: 0.8; }
+#layout-canvas text { fill: #384955; pointer-events: none; font-weight: bold; }
+.layout-table { margin-top: 1em; }
+.layout-table td, .layout-table th { padding: 0.3em 0.6em; }
+.layout-table input[type=number], .layout-table select { width: 8em; margin-bottom: 0; }
+.layout-table input[type=checkbox] { margin-bottom: 0; }
+.layout-table .layout-rotate { margin-bottom: 0; padding: 0 1.2em; height: 3.2rem; line-height: 3.2rem; }
   </style>
 
   <title>DeskHop Config</title>
@@ -1432,6 +1445,143 @@ img {
 
       </div>
 
+      
+
+<div class="row">
+  <div class="column column-20" style="background-color: #d7e5f0; margin-right: 2em;"></div>
+  <div class="column" id="layout-section">
+
+    <h3>Screen Layout</h3>
+
+    <div class="clearfix">
+      <label class="label-inline">Use custom screen layout</label>
+      <input class="api" type="checkbox" name="name90" data-type="uint8" data-key="90" onchange="valueChangedHandler(this)" />
+    </div>
+
+    <p class="layout-hint">
+      Add every monitor of both computers, enter its resolution (Rotate for a monitor turned on its side), then drag them into place the way they stand on
+      your desk. Monitors touching edge to edge are where the pointer crosses over, in any direction.
+      On macOS use the "looks like" resolution from System Settings &gt; Displays, and arrange each computer's
+      own monitors the same way as in its display settings. Windows needs one monitor marked as main.
+      Leave the box unticked for the classic left/right behaviour. Changes apply right away; Save keeps them.
+    </p>
+
+    <svg id="layout-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <table class="layout-table">
+      <thead>
+        <tr><th>#</th><th>Computer</th><th>Width</th><th>Height</th><th>X</th><th>Y</th><th>Main</th><th></th></tr>
+      </thead>
+      <tbody>
+      
+        <tr data-monitor="0">
+          <td class="layout-name">1</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="100" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="104" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="105" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="102" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="103" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="101" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(0)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      
+        <tr data-monitor="1">
+          <td class="layout-name">2</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="108" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="112" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="113" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="110" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="111" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="109" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(1)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      
+        <tr data-monitor="2">
+          <td class="layout-name">3</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="116" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="120" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="121" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="118" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="119" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="117" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(2)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      
+        <tr data-monitor="3">
+          <td class="layout-name">4</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="124" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="128" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="129" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="126" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="127" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="125" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(3)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      
+        <tr data-monitor="4">
+          <td class="layout-name">5</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="132" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="136" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="137" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="134" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="135" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="133" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(4)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      
+        <tr data-monitor="5">
+          <td class="layout-name">6</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="140" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="144" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="145" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="142" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="143" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="141" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(5)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      
+      </tbody>
+    </table>
+
+  </div>
+</div>
+
       <div class="row">
         <div class="column column-20" style="background-color: #d7e5f0; margin-right: 2em;">
         </div>
@@ -1976,6 +2126,202 @@ async function saveHandler() {
 async function wipeConfigHandler() {
   await sendReport(packetType.wipeConfigMsg, [], true);
 }
+
+/* ================= Screen layout editor ================= */
+
+const layoutSvgNs = "http://www.w3.org/2000/svg";
+let layoutDrag = null;
+let layoutView = null;
+
+function layoutField(row, field) {
+  return row.querySelector(`[data-field="${field}"]`);
+}
+
+function layoutMonitors() {
+  const monitors = [];
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    const output = Number(layoutField(row, 'output').value);
+    const m = {
+      row: row,
+      index: Number(row.dataset.monitor),
+      output: output,
+      x: Number(layoutField(row, 'x').value) || 0,
+      y: Number(layoutField(row, 'y').value) || 0,
+      w: Number(layoutField(row, 'w').value) || 0,
+      h: Number(layoutField(row, 'h').value) || 0,
+      main: layoutField(row, 'flags').checked,
+    };
+    if ((output === 0 || output === 1) && m.w > 0 && m.h > 0)
+      monitors.push(m);
+  });
+
+  /* Name them A1, A2, B1... in table order */
+  const count = {0: 0, 1: 0};
+  monitors.forEach(m => { m.label = (m.output === 0 ? 'A' : 'B') + (++count[m.output]); });
+  return monitors;
+}
+
+function layoutComputeView(monitors) {
+  if (!monitors.length)
+    return {x: 0, y: 0, w: 1920, h: 1080};
+
+  const left = Math.min(...monitors.map(m => m.x)), top = Math.min(...monitors.map(m => m.y));
+  const right = Math.max(...monitors.map(m => m.x + m.w)), bottom = Math.max(...monitors.map(m => m.y + m.h));
+  const pad = Math.max(right - left, bottom - top) * 0.15;
+  return {x: left - pad, y: top - pad, w: right - left + 2 * pad, h: bottom - top + 2 * pad};
+}
+
+function layoutRender() {
+  const svg = document.getElementById('layout-canvas');
+  if (!svg)
+    return;
+
+  const monitors = layoutMonitors();
+
+  /* Keep the view still while dragging, otherwise it chases the mouse */
+  if (!layoutDrag)
+    layoutView = layoutComputeView(monitors);
+
+  svg.setAttribute('viewBox', `${layoutView.x} ${layoutView.y} ${layoutView.w} ${layoutView.h}`);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.replaceChildren();
+
+  const fontSize = Math.max(layoutView.w, layoutView.h) / 28;
+
+  for (const m of monitors) {
+    const rect = document.createElementNS(layoutSvgNs, 'rect');
+    rect.setAttribute('x', m.x);
+    rect.setAttribute('y', m.y);
+    rect.setAttribute('width', m.w);
+    rect.setAttribute('height', m.h);
+    rect.setAttribute('class', `monitor ${m.output === 0 ? 'A' : 'B'}` + (layoutDrag && layoutDrag.index === m.index ? ' dragging' : ''));
+    rect.dataset.index = m.index;
+    svg.appendChild(rect);
+
+    const text = document.createElementNS(layoutSvgNs, 'text');
+    text.setAttribute('x', m.x + m.w / 2);
+    text.setAttribute('y', m.y + m.h / 2);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'middle');
+    text.setAttribute('font-size', fontSize);
+    text.textContent = `${m.label}${m.main ? ' (main)' : ''}`;
+    svg.appendChild(text);
+
+    const size = document.createElementNS(layoutSvgNs, 'text');
+    size.setAttribute('x', m.x + m.w / 2);
+    size.setAttribute('y', m.y + m.h / 2 + fontSize * 1.2);
+    size.setAttribute('text-anchor', 'middle');
+    size.setAttribute('dominant-baseline', 'middle');
+    size.setAttribute('font-size', fontSize * 0.6);
+    size.textContent = `${m.w}x${m.h}`;
+    svg.appendChild(size);
+  }
+
+  /* Table row labels follow the same naming */
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    const m = monitors.find(m => m.index === Number(row.dataset.monitor));
+    row.querySelector('.layout-name').textContent = m ? m.label : '-';
+  });
+}
+
+function layoutPoint(svg, event) {
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+/* Snap a moving edge pair (start, start+size) to the edges of the other monitors */
+function layoutSnap(start, size, edges, tolerance) {
+  let best = start, bestDistance = tolerance;
+
+  for (const edge of edges) {
+    for (const candidate of [edge, edge - size]) {
+      const distance = Math.abs(candidate - start);
+      if (distance < bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+function layoutPointerDown(event) {
+  const target = event.target;
+  if (!target.classList || !target.classList.contains('monitor'))
+    return;
+
+  const svg = document.getElementById('layout-canvas');
+  const index = Number(target.dataset.index);
+  const m = layoutMonitors().find(m => m.index === index);
+  const point = layoutPoint(svg, event);
+
+  layoutDrag = {index: index, dx: point.x - m.x, dy: point.y - m.y};
+  svg.setPointerCapture(event.pointerId);
+  event.preventDefault();
+  layoutRender();
+}
+
+function layoutPointerMove(event) {
+  if (!layoutDrag)
+    return;
+
+  const svg = document.getElementById('layout-canvas');
+  const monitors = layoutMonitors();
+  const m = monitors.find(m => m.index === layoutDrag.index);
+  const others = monitors.filter(o => o.index !== m.index);
+  const point = layoutPoint(svg, event);
+  const tolerance = Math.max(layoutView.w, layoutView.h) / 40;
+
+  let x = point.x - layoutDrag.dx;
+  let y = point.y - layoutDrag.dy;
+
+  x = layoutSnap(x, m.w, others.flatMap(o => [o.x, o.x + o.w]), tolerance);
+  y = layoutSnap(y, m.h, others.flatMap(o => [o.y, o.y + o.h]), tolerance);
+
+  layoutField(m.row, 'x').value = Math.round(x);
+  layoutField(m.row, 'y').value = Math.round(y);
+  layoutRender();
+}
+
+async function layoutPointerUp(event) {
+  if (!layoutDrag)
+    return;
+
+  const row = document.querySelector(`#layout-section tr[data-monitor="${layoutDrag.index}"]`);
+  layoutDrag = null;
+  layoutRender();
+
+  /* Send the new position to both boards */
+  await valueChangedHandler(layoutField(row, 'x'));
+  await valueChangedHandler(layoutField(row, 'y'));
+}
+
+/* Portrait <-> landscape */
+async function layoutRotate(index) {
+  const row = document.querySelector(`#layout-section tr[data-monitor="${index}"]`);
+  const w = layoutField(row, 'w'), h = layoutField(row, 'h');
+  [w.value, h.value] = [h.value, w.value];
+  layoutRender();
+  await valueChangedHandler(w);
+  await valueChangedHandler(h);
+}
+
+window.addEventListener('load', function () {
+  const section = document.getElementById('layout-section');
+  const svg = document.getElementById('layout-canvas');
+  if (!section || !svg)
+    return;
+
+  section.addEventListener('input', layoutRender);
+  section.addEventListener('change', layoutRender);
+  svg.addEventListener('pointerdown', layoutPointerDown);
+  svg.addEventListener('pointermove', layoutPointerMove);
+  svg.addEventListener('pointerup', layoutPointerUp);
+  svg.addEventListener('pointercancel', layoutPointerUp);
+  layoutRender();
+});
   </script>
 </body>
 

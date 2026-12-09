@@ -71,6 +71,12 @@ void write_flash_page(uint32_t target_addr, uint8_t *buffer) {
     restore_interrupts(ints);
 }
 
+/* The whole config is written as a single flash page */
+_Static_assert(sizeof(config_t) <= FLASH_PAGE_SIZE, "config_t must fit in one flash page");
+
+/* Version 8 configs end with their checksum right where the screen layout fields now start */
+_Static_assert(offsetof(config_t, layout_enabled) % 4 == 0, "v8 checksum offset must match layout_enabled");
+
 void load_config(device_t *state) {
     const config_t *config   = ADDR_CONFIG;
     config_t *running_config = &state->config;
@@ -89,6 +95,19 @@ void load_config(device_t *state) {
 
     /* We expect the config version to match exactly, to avoid erroneous values */
     bool version_fail = (running_config->version != CURRENT_CONFIG_VERSION);
+
+    /* Version 8 is identical up to the screen layout fields, keep the user's settings */
+    if (!magic_header_fail && running_config->version == 8) {
+        const uint32_t v8_len = offsetof(config_t, layout_enabled);
+        const uint32_t v8_checksum = *(const uint32_t *)((const uint8_t *)config + v8_len);
+
+        if (calc_crc32((const uint8_t *)config, v8_len) == v8_checksum) {
+            memcpy(running_config, &default_config, sizeof(config_t));
+            memcpy(running_config, config, v8_len);
+            running_config->version = CURRENT_CONFIG_VERSION;
+            return;
+        }
+    }
 
     /* On any condition failing, we fall back to default config */
     if (magic_header_fail || checksum_fail || version_fail)

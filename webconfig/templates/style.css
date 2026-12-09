@@ -663,3 +663,16 @@ img {
 .online {
   opacity: 0.5;
 }
+/* Screen layout editor */
+.layout-hint { font-size: 1.3rem; color: #606c76; max-width: 70em; }
+#layout-canvas { width: 100%; height: 320px; background: #f4f8fb; border: 2px solid #d7e5f0; touch-action: none; user-select: none; }
+#layout-canvas rect.monitor { cursor: grab; stroke: #384955; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#layout-canvas rect.monitor.A { fill: #beffa1; }
+#layout-canvas rect.monitor.B { fill: #b9d4f5; }
+#layout-canvas rect.monitor.dragging { cursor: grabbing; opacity: 0.8; }
+#layout-canvas text { fill: #384955; pointer-events: none; font-weight: bold; }
+.layout-table { margin-top: 1em; }
+.layout-table td, .layout-table th { padding: 0.3em 0.6em; }
+.layout-table input[type=number], .layout-table select { width: 8em; margin-bottom: 0; }
+.layout-table input[type=checkbox] { margin-bottom: 0; }
+.layout-table .layout-rotate { margin-bottom: 0; padding: 0 1.2em; height: 3.2rem; line-height: 3.2rem; }

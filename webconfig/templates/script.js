@@ -227,3 +227,199 @@ async function saveHandler() {
 async function wipeConfigHandler() {
   await sendReport(packetType.wipeConfigMsg, [], true);
 }
+
+/* ================= Screen layout editor ================= */
+
+const layoutSvgNs = "http://www.w3.org/2000/svg";
+let layoutDrag = null;
+let layoutView = null;
+
+function layoutField(row, field) {
+  return row.querySelector(`[data-field="${field}"]`);
+}
+
+function layoutMonitors() {
+  const monitors = [];
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    const output = Number(layoutField(row, 'output').value);
+    const m = {
+      row: row,
+      index: Number(row.dataset.monitor),
+      output: output,
+      x: Number(layoutField(row, 'x').value) || 0,
+      y: Number(layoutField(row, 'y').value) || 0,
+      w: Number(layoutField(row, 'w').value) || 0,
+      h: Number(layoutField(row, 'h').value) || 0,
+      main: layoutField(row, 'flags').checked,
+    };
+    if ((output === 0 || output === 1) && m.w > 0 && m.h > 0)
+      monitors.push(m);
+  });
+
+  /* Name them A1, A2, B1... in table order */
+  const count = {0: 0, 1: 0};
+  monitors.forEach(m => { m.label = (m.output === 0 ? 'A' : 'B') + (++count[m.output]); });
+  return monitors;
+}
+
+function layoutComputeView(monitors) {
+  if (!monitors.length)
+    return {x: 0, y: 0, w: 1920, h: 1080};
+
+  const left = Math.min(...monitors.map(m => m.x)), top = Math.min(...monitors.map(m => m.y));
+  const right = Math.max(...monitors.map(m => m.x + m.w)), bottom = Math.max(...monitors.map(m => m.y + m.h));
+  const pad = Math.max(right - left, bottom - top) * 0.15;
+  return {x: left - pad, y: top - pad, w: right - left + 2 * pad, h: bottom - top + 2 * pad};
+}
+
+function layoutRender() {
+  const svg = document.getElementById('layout-canvas');
+  if (!svg)
+    return;
+
+  const monitors = layoutMonitors();
+
+  /* Keep the view still while dragging, otherwise it chases the mouse */
+  if (!layoutDrag)
+    layoutView = layoutComputeView(monitors);
+
+  svg.setAttribute('viewBox', `${layoutView.x} ${layoutView.y} ${layoutView.w} ${layoutView.h}`);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.replaceChildren();
+
+  const fontSize = Math.max(layoutView.w, layoutView.h) / 28;
+
+  for (const m of monitors) {
+    const rect = document.createElementNS(layoutSvgNs, 'rect');
+    rect.setAttribute('x', m.x);
+    rect.setAttribute('y', m.y);
+    rect.setAttribute('width', m.w);
+    rect.setAttribute('height', m.h);
+    rect.setAttribute('class', `monitor ${m.output === 0 ? 'A' : 'B'}` + (layoutDrag && layoutDrag.index === m.index ? ' dragging' : ''));
+    rect.dataset.index = m.index;
+    svg.appendChild(rect);
+
+    const text = document.createElementNS(layoutSvgNs, 'text');
+    text.setAttribute('x', m.x + m.w / 2);
+    text.setAttribute('y', m.y + m.h / 2);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'middle');
+    text.setAttribute('font-size', fontSize);
+    text.textContent = `${m.label}${m.main ? ' (main)' : ''}`;
+    svg.appendChild(text);
+
+    const size = document.createElementNS(layoutSvgNs, 'text');
+    size.setAttribute('x', m.x + m.w / 2);
+    size.setAttribute('y', m.y + m.h / 2 + fontSize * 1.2);
+    size.setAttribute('text-anchor', 'middle');
+    size.setAttribute('dominant-baseline', 'middle');
+    size.setAttribute('font-size', fontSize * 0.6);
+    size.textContent = `${m.w}x${m.h}`;
+    svg.appendChild(size);
+  }
+
+  /* Table row labels follow the same naming */
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    const m = monitors.find(m => m.index === Number(row.dataset.monitor));
+    row.querySelector('.layout-name').textContent = m ? m.label : '-';
+  });
+}
+
+function layoutPoint(svg, event) {
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+/* Snap a moving edge pair (start, start+size) to the edges of the other monitors */
+function layoutSnap(start, size, edges, tolerance) {
+  let best = start, bestDistance = tolerance;
+
+  for (const edge of edges) {
+    for (const candidate of [edge, edge - size]) {
+      const distance = Math.abs(candidate - start);
+      if (distance < bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+function layoutPointerDown(event) {
+  const target = event.target;
+  if (!target.classList || !target.classList.contains('monitor'))
+    return;
+
+  const svg = document.getElementById('layout-canvas');
+  const index = Number(target.dataset.index);
+  const m = layoutMonitors().find(m => m.index === index);
+  const point = layoutPoint(svg, event);
+
+  layoutDrag = {index: index, dx: point.x - m.x, dy: point.y - m.y};
+  svg.setPointerCapture(event.pointerId);
+  event.preventDefault();
+  layoutRender();
+}
+
+function layoutPointerMove(event) {
+  if (!layoutDrag)
+    return;
+
+  const svg = document.getElementById('layout-canvas');
+  const monitors = layoutMonitors();
+  const m = monitors.find(m => m.index === layoutDrag.index);
+  const others = monitors.filter(o => o.index !== m.index);
+  const point = layoutPoint(svg, event);
+  const tolerance = Math.max(layoutView.w, layoutView.h) / 40;
+
+  let x = point.x - layoutDrag.dx;
+  let y = point.y - layoutDrag.dy;
+
+  x = layoutSnap(x, m.w, others.flatMap(o => [o.x, o.x + o.w]), tolerance);
+  y = layoutSnap(y, m.h, others.flatMap(o => [o.y, o.y + o.h]), tolerance);
+
+  layoutField(m.row, 'x').value = Math.round(x);
+  layoutField(m.row, 'y').value = Math.round(y);
+  layoutRender();
+}
+
+async function layoutPointerUp(event) {
+  if (!layoutDrag)
+    return;
+
+  const row = document.querySelector(`#layout-section tr[data-monitor="${layoutDrag.index}"]`);
+  layoutDrag = null;
+  layoutRender();
+
+  /* Send the new position to both boards */
+  await valueChangedHandler(layoutField(row, 'x'));
+  await valueChangedHandler(layoutField(row, 'y'));
+}
+
+/* Portrait <-> landscape */
+async function layoutRotate(index) {
+  const row = document.querySelector(`#layout-section tr[data-monitor="${index}"]`);
+  const w = layoutField(row, 'w'), h = layoutField(row, 'h');
+  [w.value, h.value] = [h.value, w.value];
+  layoutRender();
+  await valueChangedHandler(w);
+  await valueChangedHandler(h);
+}
+
+window.addEventListener('load', function () {
+  const section = document.getElementById('layout-section');
+  const svg = document.getElementById('layout-canvas');
+  if (!section || !svg)
+    return;
+
+  section.addEventListener('input', layoutRender);
+  section.addEventListener('change', layoutRender);
+  svg.addEventListener('pointerdown', layoutPointerDown);
+  svg.addEventListener('pointermove', layoutPointerMove);
+  svg.addEventListener('pointerup', layoutPointerUp);
+  svg.addEventListener('pointercancel', layoutPointerUp);
+  layoutRender();
+});

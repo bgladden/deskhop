@@ -86,6 +86,11 @@ typedef struct {
     uint8_t led_mode;
     uint8_t _reserved[2];
 
+    /* Custom screen layout. When disabled, the classic left/right behaviour is used. */
+    uint8_t layout_enabled;
+    uint8_t _reserved_layout[3];
+    monitor_t monitors[MAX_MONITORS];
+
     // Keep checksum at the end of the struct
     uint32_t checksum;
 } config_t;

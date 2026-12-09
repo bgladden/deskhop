@@ -1,0 +1,51 @@
+{# templates/layout.html - custom screen layout editor #}
+
+<div class="row">
+  <div class="column column-20" style="background-color: #d7e5f0; margin-right: 2em;"></div>
+  <div class="column" id="layout-section">
+
+    <h3>Screen Layout</h3>
+
+    <div class="clearfix">
+      <label class="label-inline">Use custom screen layout</label>
+      <input class="api" type="checkbox" name="name90" data-type="uint8" data-key="90" onchange="valueChangedHandler(this)" />
+    </div>
+
+    <p class="layout-hint">
+      Add every monitor of both computers, enter its resolution (Rotate for a monitor turned on its side), then drag them into place the way they stand on
+      your desk. Monitors touching edge to edge are where the pointer crosses over, in any direction.
+      On macOS use the "looks like" resolution from System Settings &gt; Displays, and arrange each computer's
+      own monitors the same way as in its display settings. Windows needs one monitor marked as main.
+      Leave the box unticked for the classic left/right behaviour. Changes apply right away; Save keeps them.
+    </p>
+
+    <svg id="layout-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <table class="layout-table">
+      <thead>
+        <tr><th>#</th><th>Computer</th><th>Width</th><th>Height</th><th>X</th><th>Y</th><th>Main</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for m in layout_monitors %}
+        <tr data-monitor="{{ loop.index0 }}">
+          <td class="layout-name">{{ loop.index }}</td>
+          <td>
+            <select class="api" data-type="uint8" data-key="{{ m.base + 0 }}" data-field="output" onchange="valueChangedHandler(this)">
+              <option value="255">-</option>
+              <option value="0">A</option>
+              <option value="1">B</option>
+            </select>
+          </td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="{{ m.base + 4 }}" data-field="w" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="0" max="16000" data-type="uint16" data-key="{{ m.base + 5 }}" data-field="h" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="{{ m.base + 2 }}" data-field="x" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="{{ m.base + 3 }}" data-field="y" onchange="valueChangedHandler(this)" /></td>
+          <td><input class="api" type="checkbox" data-type="uint8" data-key="{{ m.base + 1 }}" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate({{ loop.index0 }})" title="Swap width and height (portrait / landscape)">Rotate</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+  </div>
+</div>

@@ -90,5 +90,10 @@ def output_B(base=40):
 def output_status():
     return generate_output(0, data=STATUS_)
 
+def output_layout():
+    # Each monitor slot uses 6 consecutive API indices starting at 100 + 8 * slot:
+    # +0 computer, +1 flags, +2 x, +3 y, +4 width, +5 height
+    return [{"base": 100 + 8 * slot} for slot in range(6)]
+
 def output_config():
     return generate_output(0, data=CONFIG_)

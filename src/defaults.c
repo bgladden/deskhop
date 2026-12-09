@@ -62,4 +62,15 @@ const config_t default_config = {
     .kbd_led_as_indicator = KBD_LED_AS_INDICATOR,
     .jump_threshold = JUMP_THRESHOLD,
     .led_mode = LED_ACTIVE_OUTPUT,
+
+    /* Example layout, only used once enabled in the config page: B on the left, A on the right */
+    .layout_enabled = false,
+    .monitors = {
+        {.output = OUTPUT_B, .flags = MONITOR_PRIMARY, .x = 0,    .y = 0, .w = 1920, .h = 1080},
+        {.output = OUTPUT_A, .flags = MONITOR_PRIMARY, .x = 1920, .y = 0, .w = 1920, .h = 1080},
+        {.output = MONITOR_UNUSED},
+        {.output = MONITOR_UNUSED},
+        {.output = MONITOR_UNUSED},
+        {.output = MONITOR_UNUSED},
+    },
 };

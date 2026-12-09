@@ -367,6 +367,12 @@ void process_mouse_report(uint8_t *raw_report, int len, uint8_t itf, hid_interfa
         return;
     }
 
+    /* Custom screen layout handles everything itself (gaming mode keeps the classic behaviour) */
+    if (layout_active(state) && !state->gaming_mode) {
+        layout_process(state, &values);
+        return;
+    }
+
     /* Calculate and update mouse pointer movement. */
     enum screen_pos_e switch_direction = update_mouse_position(state, &values);
 

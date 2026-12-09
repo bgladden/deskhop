@@ -112,6 +112,33 @@ Ever tried to move that YT video slider to a specific position but your mouse mo
 
 **Press right CTRL + right ALT** to toggle a slow-mouse mode. The mouse pointer will slow down considerably, enabling you to get the finer precision work done and still have your mouse moving normally by quickly pressing the same keys again.
 
+### Custom Screen Layout
+
+By default the two computers sit side by side, one monitor each (or several in a row). If your desk looks different, for
+example one computer with two monitors stacked on top of each other and the other with two side by side, you can
+describe the real arrangement in the config page:
+
+1. Enter config mode (**left ctrl + right shift + c + o**) and open `config.htm` from the DESKHOP drive in Chrome.
+2. Tick **Use custom screen layout** in the Screen Layout section.
+3. Add each monitor: which computer it belongs to and its resolution. On macOS use the "looks like" resolution from
+   System Settings > Displays. **Rotate** swaps width and height for a monitor turned on its side.
+4. Drag the monitors into place. They snap edge to edge. Wherever two monitors touch, the pointer crosses over, in any
+   direction: left, right, up or down. Arrange each computer's own monitors the same way as in its display settings.
+5. On Windows, tick **Main** for the primary monitor.
+6. Click **Save**, then **Exit**.
+
+How the pointer is placed depends on the OS:
+
+- **macOS**: absolute coordinates land on the display the cursor is on, so to change display DeskHop puts the cursor on
+  the shared edge and nudges it across, the same trick the classic mode uses for a second Mac display.
+- **Linux**: absolute coordinates cover all monitors together, nothing special is needed.
+- **Windows**: the main monitor is absolute, the others use relative movement (as in the classic mode), so the position
+  on those can drift slightly.
+
+DeskHop assumes the cursor of each computer starts on that computer's main monitor (or its first one). If you move it
+with another mouse or trackpad, DeskHop doesn't know, and the next crossing may land on the wrong display until you
+move back across an edge. Gaming mode keeps its usual behaviour. Untick the box to go back to the classic layout.
+
 ### Switch Lock
 
 If you want to lock yourself to one screen, use ```RIGHT CTRL + K```.

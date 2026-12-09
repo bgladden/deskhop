@@ -30,6 +30,20 @@ typedef struct {
                 // height
 } border_size_t;
 
+/* Custom screen layout: every monitor of both computers placed on one shared canvas */
+#define MAX_MONITORS     6
+#define MONITOR_UNUSED   0xFF
+#define MONITOR_PRIMARY  0x01 /* Windows: the monitor absolute coordinates land on */
+
+typedef struct {
+    uint8_t output; // OUTPUT_A, OUTPUT_B or MONITOR_UNUSED
+    uint8_t flags;  // MONITOR_PRIMARY
+    int16_t x;      // Top left corner on the shared canvas, in pixels
+    int16_t y;
+    uint16_t w;     // Size in pixels (on macOS, the "looks like" resolution)
+    uint16_t h;
+} monitor_t;
+
 typedef struct {
     uint8_t mode;
     uint8_t only_if_inactive;
