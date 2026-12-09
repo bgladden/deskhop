@@ -19,3 +19,4 @@
 
 bool layout_active(device_t *state);
 void layout_process(device_t *state, mouse_values_t *values);
+void handle_layout_status_msg(uart_packet_t *packet, device_t *state);

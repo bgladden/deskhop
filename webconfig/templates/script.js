@@ -318,6 +318,33 @@ function layoutRender() {
     svg.appendChild(size);
   }
 
+  /* Live status: where DeskHop's pointer is, and which display each computer's cursor is on */
+  const status = layoutStatus();
+  if (status.active) {
+    const osMonitors = [status.osA, status.osB];
+    for (const m of monitors) {
+      if (osMonitors[m.output] === m.index) {
+        const outline = document.createElementNS(layoutSvgNs, 'rect');
+        const inset = Math.min(m.w, m.h) * 0.04;
+        outline.setAttribute('x', m.x + inset);
+        outline.setAttribute('y', m.y + inset);
+        outline.setAttribute('width', m.w - 2 * inset);
+        outline.setAttribute('height', m.h - 2 * inset);
+        outline.setAttribute('class', 'os-cursor');
+        svg.appendChild(outline);
+      }
+      if (m.index === status.monitor)
+        svg.querySelector(`rect.monitor[data-index="${m.index}"]`).classList.add('current');
+    }
+    const dot = document.createElementNS(layoutSvgNs, 'circle');
+    dot.setAttribute('cx', status.x);
+    dot.setAttribute('cy', status.y);
+    dot.setAttribute('r', Math.max(layoutView.w, layoutView.h) / 90);
+    dot.setAttribute('class', 'pointer');
+    svg.appendChild(dot);
+  }
+  layoutStatusText(monitors, status);
+
   /* Table row labels follow the same naming */
   document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
     const m = monitors.find(m => m.index === Number(row.dataset.monitor));
@@ -399,6 +426,74 @@ async function layoutPointerUp(event) {
   await valueChangedHandler(layoutField(row, 'y'));
 }
 
+function layoutStatusValue(key) {
+  const element = document.querySelector(`[data-key="${key}"]`);
+  return element && element.value !== '' ? Number(element.value) : null;
+}
+
+function layoutStatus() {
+  return {
+    active: layoutStatusValue(91) === 1,
+    monitor: layoutStatusValue(92),
+    osA: layoutStatusValue(93),
+    osB: layoutStatusValue(94),
+    x: layoutStatusValue(95),
+    y: layoutStatusValue(96),
+  };
+}
+
+function layoutStatusText(monitors, status) {
+  const box = document.getElementById('layout-status');
+  if (!box || layoutStatusValue(91) === null)
+    return;
+
+  const name = index => { const m = monitors.find(m => m.index === index); return m ? m.label : 'unknown'; };
+
+  if (!status.active) {
+    box.textContent = 'Custom layout is not in use yet. Tick the box, add monitors for both computers, then move the mouse.';
+    return;
+  }
+
+  box.textContent = `DeskHop's pointer: ${name(status.monitor)} at ${status.x}, ${status.y}.  ` +
+    `Computer A's cursor was moved onto: ${name(status.osA)}.  Computer B's: ${name(status.osB)}.`;
+}
+
+/* The Relative ticks are stored together as one bit mask */
+function layoutSyncRelative() {
+  const mask = layoutStatusValue(97) || 0;
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    layoutField(row, 'relative').checked = (mask >> Number(row.dataset.monitor)) & 1;
+  });
+}
+
+async function layoutRelativeChanged() {
+  let mask = 0;
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    if (layoutField(row, 'relative').checked)
+      mask |= 1 << Number(row.dataset.monitor);
+  });
+  const element = document.getElementById('layout-relative-mask');
+  element.value = mask;
+  await valueChangedHandler(element);
+}
+
+/* Refresh the live status a few times a second while connected */
+let layoutPolling = false;
+async function layoutPoll() {
+  if (layoutPolling || !device || !device.opened || layoutDrag)
+    return;
+
+  layoutPolling = true;
+  try {
+    for (const key of [91, 92, 93, 94, 95, 96])
+      await sendReport(packetType.getValMsg, [key]);
+  } catch (e) {
+  } finally {
+    layoutPolling = false;
+  }
+}
+setInterval(layoutPoll, 300);
+
 /* Portrait <-> landscape */
 async function layoutRotate(index) {
   const row = document.querySelector(`#layout-section tr[data-monitor="${index}"]`);
@@ -415,7 +510,11 @@ window.addEventListener('load', function () {
   if (!section || !svg)
     return;
 
-  section.addEventListener('input', layoutRender);
+  section.addEventListener('input', event => {
+    if (event.target.id === 'layout-relative-mask')
+      layoutSyncRelative();
+    layoutRender();
+  });
   section.addEventListener('change', layoutRender);
   svg.addEventListener('pointerdown', layoutPointerDown);
   svg.addEventListener('pointermove', layoutPointerMove);

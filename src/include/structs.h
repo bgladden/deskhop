@@ -88,7 +88,8 @@ typedef struct {
 
     /* Custom screen layout. When disabled, the classic left/right behaviour is used. */
     uint8_t layout_enabled;
-    uint8_t _reserved_layout[3];
+    uint8_t layout_relative;     // Bit n set: monitor n is driven with relative movement (macOS fallback)
+    uint8_t _reserved_layout[2];
     monitor_t monitors[MAX_MONITORS];
 
     // Keep checksum at the end of the struct
@@ -117,6 +118,7 @@ typedef struct {
     int16_t pointer_x; // Store and update the location of our mouse pointer
     int16_t pointer_y;
     int16_t mouse_buttons; // Store and update the state of mouse buttons
+    layout_status_t layout_status; // Custom screen layout status, synced from the board with the mouse
 
     config_t config;       // Device configuration, loaded from flash or defaults used
     queue_t hid_queue_out; // Queue that stores outgoing hid messages

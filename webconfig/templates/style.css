@@ -672,7 +672,11 @@ img {
 #layout-canvas rect.monitor.dragging { cursor: grabbing; opacity: 0.8; }
 #layout-canvas text { fill: #384955; pointer-events: none; font-weight: bold; }
 .layout-table { margin-top: 1em; }
+.layout-status { font-size: 1.4rem; margin-top: 0.6em; color: #384955; min-height: 2em; }
+#layout-canvas rect.monitor.current { stroke: #d33; stroke-width: 4; }
+#layout-canvas rect.os-cursor { fill: none; stroke: #d33; stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; pointer-events: none; }
+#layout-canvas circle.pointer { fill: #d33; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
 .layout-table td, .layout-table th { padding: 0.3em 0.6em; }
-.layout-table input[type=number], .layout-table select { width: 8em; margin-bottom: 0; }
+.layout-table input[type=number], .layout-table select { width: 6.5em; margin-bottom: 0; }
 .layout-table input[type=checkbox] { margin-bottom: 0; }
 .layout-table .layout-rotate { margin-bottom: 0; padding: 0 1.2em; height: 3.2rem; line-height: 3.2rem; }

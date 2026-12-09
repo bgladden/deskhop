@@ -211,8 +211,23 @@ static void send_relative(device_t *state, int16_t dx, int16_t dy, mouse_values_
     output_mouse_report(&report, state);
 }
 
-/* Move the OS cursor from display a to the adjacent display b */
-static void cross_displays(device_t *state, uint8_t output, int a, int b) {
+/* Monitors the computer can't place absolutely: on Windows everything but the main
+   monitor, on macOS the ones ticked "Relative" in the config page */
+static bool is_relative(int m) {
+    uint8_t os = global_state.config.output[mon(m)->output].os;
+
+    if (os == WINDOWS)
+        return !(mon(m)->flags & MONITOR_PRIMARY);
+
+    if (os == MACOS)
+        return (global_state.config.layout_relative >> m) & 1;
+
+    return false;
+}
+
+/* Move the OS cursor from display a to the adjacent display b. With traverse set, the
+   cursor may be anywhere on a relative display, so we sweep across it first. */
+static void cross_displays(device_t *state, uint8_t output, int a, int b, bool traverse) {
     static const int16_t step[4][2] = {
         [DIR_LEFT] = {-NUDGE_STEP, 0}, [DIR_RIGHT] = {NUDGE_STEP, 0},
         [DIR_UP]   = {0, -NUDGE_STEP}, [DIR_DOWN]  = {0, NUDGE_STEP},
@@ -234,12 +249,10 @@ static void cross_displays(device_t *state, uint8_t output, int a, int b) {
     int32_t x = (dir == DIR_LEFT) ? mon_l(ma) : (dir == DIR_RIGHT) ? mon_r(ma) : mid;
     int32_t y = (dir == DIR_UP) ? mon_t(ma) : (dir == DIR_DOWN) ? mon_b(ma) : mid;
 
-    bool absolute_ok = state->config.output[output].os == MACOS || (mon(a)->flags & MONITOR_PRIMARY);
-
-    if (absolute_ok) {
+    if (!is_relative(a)) {
         send_absolute(state, output, a, x, y, NULL);
-    } else {
-        /* Windows, not on the primary display: travel across it with relative moves */
+    } else if (traverse) {
+        /* Can't place it absolutely: travel across the display with relative moves */
         int32_t span = (dir == DIR_LEFT || dir == DIR_RIGHT) ? ma->w : ma->h;
         for (int32_t moved = 0; moved < span; moved += 100)
             send_relative(state, step[dir][0] * 10, step[dir][1] * 10, NULL);
@@ -306,9 +319,11 @@ static void walk_to(device_t *state, uint8_t output, int target) {
     for (int m = target; m != start; m = prev[m])
         path[len++] = m;
 
+    /* A single hop from a relative display means our own movement already carried the
+       cursor to that edge, so only nudge it over. Longer walks have to sweep across. */
     int a = start;
     for (int i = len - 1; i >= 0; i--) {
-        cross_displays(state, output, a, path[i]);
+        cross_displays(state, output, a, path[i], len > 1);
         a = path[i];
     }
 }
@@ -320,22 +335,21 @@ static void report_position(device_t *state, mouse_values_t *v) {
 
     switch (state->config.output[output].os) {
         case MACOS:
-            state->relative_mouse = false;
-            if (os_mon[output] != cur_mon)
-                walk_to(state, output, cur_mon);
-            send_absolute(state, output, cur_mon, cur_x, cur_y, v);
-            break;
-
         case WINDOWS:
-            if (m->flags & MONITOR_PRIMARY) {
-                state->relative_mouse = false;
-                os_mon[output] = cur_mon;
-                send_absolute(state, output, cur_mon, cur_x, cur_y, v);
-            } else {
+            if (is_relative(cur_mon)) {
                 if (os_mon[output] != cur_mon)
                     walk_to(state, output, cur_mon);
                 state->relative_mouse = true;
                 send_relative(state, v->move_x, v->move_y, v);
+            } else {
+                /* Windows always puts absolute coordinates on the main monitor */
+                if (state->config.output[output].os == WINDOWS)
+                    os_mon[output] = cur_mon;
+                else if (os_mon[output] != cur_mon)
+                    walk_to(state, output, cur_mon);
+
+                state->relative_mouse = false;
+                send_absolute(state, output, cur_mon, cur_x, cur_y, v);
             }
             break;
 
@@ -477,6 +491,38 @@ static void move_axis(device_t *state, bool horizontal, int32_t delta) {
     cur_mon = next;
 }
 
+/* Keep the config page informed. The board with the mouse tells the other one too, since
+   the config page might be talking to either. */
+static void publish_status(device_t *state) {
+    static uint64_t last_sent = 0;
+    layout_status_t status = {
+        .active  = 1,
+        .monitor = (uint8_t)cur_mon,
+        .os_mon  = {(uint8_t)os_mon[0], (uint8_t)os_mon[1]},
+        .x       = (int16_t)(cur_x / SUB),
+        .y       = (int16_t)(cur_y / SUB),
+    };
+    bool moved_display = status.monitor != state->layout_status.monitor
+                      || status.os_mon[0] != state->layout_status.os_mon[0]
+                      || status.os_mon[1] != state->layout_status.os_mon[1];
+
+    if (memcmp(&status, &state->layout_status, sizeof(status)) == 0)
+        return;
+
+    state->layout_status = status;
+
+    /* Position updates are only for show, don't flood the serial link with them */
+    if (!moved_display && time_us_64() - last_sent < 50000)
+        return;
+
+    last_sent = time_us_64();
+    queue_packet((uint8_t *)&status, LAYOUT_STATUS_MSG, sizeof(status));
+}
+
+void handle_layout_status_msg(uart_packet_t *packet, device_t *state) {
+    memcpy(&state->layout_status, packet->data, sizeof(layout_status_t));
+}
+
 void layout_process(device_t *state, mouse_values_t *values) {
     settle_pointer(state);
 
@@ -493,4 +539,5 @@ void layout_process(device_t *state, mouse_values_t *values) {
     move_axis(state, false, dy);
 
     report_position(state, values);
+    publish_status(state);
 }

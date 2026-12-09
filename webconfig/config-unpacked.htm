@@ -681,8 +681,12 @@ img {
 #layout-canvas rect.monitor.dragging { cursor: grabbing; opacity: 0.8; }
 #layout-canvas text { fill: #384955; pointer-events: none; font-weight: bold; }
 .layout-table { margin-top: 1em; }
+.layout-status { font-size: 1.4rem; margin-top: 0.6em; color: #384955; min-height: 2em; }
+#layout-canvas rect.monitor.current { stroke: #d33; stroke-width: 4; }
+#layout-canvas rect.os-cursor { fill: none; stroke: #d33; stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; pointer-events: none; }
+#layout-canvas circle.pointer { fill: #d33; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
 .layout-table td, .layout-table th { padding: 0.3em 0.6em; }
-.layout-table input[type=number], .layout-table select { width: 8em; margin-bottom: 0; }
+.layout-table input[type=number], .layout-table select { width: 6.5em; margin-bottom: 0; }
 .layout-table input[type=checkbox] { margin-bottom: 0; }
 .layout-table .layout-rotate { margin-bottom: 0; padding: 0 1.2em; height: 3.2rem; line-height: 3.2rem; }
   </style>
@@ -1464,13 +1468,29 @@ img {
       On macOS use the "looks like" resolution from System Settings &gt; Displays, and arrange each computer's
       own monitors the same way as in its display settings. Windows needs one monitor marked as main.
       Leave the box unticked for the classic left/right behaviour. Changes apply right away; Save keeps them.
+      While connected, a red dot shows where DeskHop thinks the pointer is, and a dashed outline marks the display it
+      has moved each computer's own cursor onto. Move the mouse and watch them.
+      If the pointer won't cross onto one of a Mac's monitors, tick Relative for that monitor.
     </p>
 
     <svg id="layout-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
 
+    <div id="layout-status" class="layout-status">Connect to see where DeskHop thinks the pointer is.</div>
+
+    <!-- Live status, refreshed while connected -->
+    <div style="display: none;">
+      <input class="api" type="number" data-type="uint8" data-key="91" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="92" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="93" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="94" readonly />
+      <input class="api" type="number" data-type="int16" data-key="95" readonly />
+      <input class="api" type="number" data-type="int16" data-key="96" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="97" id="layout-relative-mask" onchange="valueChangedHandler(this)" />
+    </div>
+
     <table class="layout-table">
       <thead>
-        <tr><th>#</th><th>Computer</th><th>Width</th><th>Height</th><th>X</th><th>Y</th><th>Main</th><th></th></tr>
+        <tr><th>#</th><th>Computer</th><th>Width</th><th>Height</th><th>X</th><th>Y</th><th>Main</th><th title="macOS: move the cursor on this monitor with plain relative movement instead of exact positions. Try this if the pointer won't cross onto this monitor.">Relative</th><th></th></tr>
       </thead>
       <tbody>
       
@@ -1488,6 +1508,7 @@ img {
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="102" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="103" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="101" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(0)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       
@@ -1505,6 +1526,7 @@ img {
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="110" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="111" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="109" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(1)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       
@@ -1522,6 +1544,7 @@ img {
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="118" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="119" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="117" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(2)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       
@@ -1539,6 +1562,7 @@ img {
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="126" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="127" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="125" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(3)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       
@@ -1556,6 +1580,7 @@ img {
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="134" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="135" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="133" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(4)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       
@@ -1573,6 +1598,7 @@ img {
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="142" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="143" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="141" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate(5)" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       
@@ -2217,6 +2243,33 @@ function layoutRender() {
     svg.appendChild(size);
   }
 
+  /* Live status: where DeskHop's pointer is, and which display each computer's cursor is on */
+  const status = layoutStatus();
+  if (status.active) {
+    const osMonitors = [status.osA, status.osB];
+    for (const m of monitors) {
+      if (osMonitors[m.output] === m.index) {
+        const outline = document.createElementNS(layoutSvgNs, 'rect');
+        const inset = Math.min(m.w, m.h) * 0.04;
+        outline.setAttribute('x', m.x + inset);
+        outline.setAttribute('y', m.y + inset);
+        outline.setAttribute('width', m.w - 2 * inset);
+        outline.setAttribute('height', m.h - 2 * inset);
+        outline.setAttribute('class', 'os-cursor');
+        svg.appendChild(outline);
+      }
+      if (m.index === status.monitor)
+        svg.querySelector(`rect.monitor[data-index="${m.index}"]`).classList.add('current');
+    }
+    const dot = document.createElementNS(layoutSvgNs, 'circle');
+    dot.setAttribute('cx', status.x);
+    dot.setAttribute('cy', status.y);
+    dot.setAttribute('r', Math.max(layoutView.w, layoutView.h) / 90);
+    dot.setAttribute('class', 'pointer');
+    svg.appendChild(dot);
+  }
+  layoutStatusText(monitors, status);
+
   /* Table row labels follow the same naming */
   document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
     const m = monitors.find(m => m.index === Number(row.dataset.monitor));
@@ -2298,6 +2351,74 @@ async function layoutPointerUp(event) {
   await valueChangedHandler(layoutField(row, 'y'));
 }
 
+function layoutStatusValue(key) {
+  const element = document.querySelector(`[data-key="${key}"]`);
+  return element && element.value !== '' ? Number(element.value) : null;
+}
+
+function layoutStatus() {
+  return {
+    active: layoutStatusValue(91) === 1,
+    monitor: layoutStatusValue(92),
+    osA: layoutStatusValue(93),
+    osB: layoutStatusValue(94),
+    x: layoutStatusValue(95),
+    y: layoutStatusValue(96),
+  };
+}
+
+function layoutStatusText(monitors, status) {
+  const box = document.getElementById('layout-status');
+  if (!box || layoutStatusValue(91) === null)
+    return;
+
+  const name = index => { const m = monitors.find(m => m.index === index); return m ? m.label : 'unknown'; };
+
+  if (!status.active) {
+    box.textContent = 'Custom layout is not in use yet. Tick the box, add monitors for both computers, then move the mouse.';
+    return;
+  }
+
+  box.textContent = `DeskHop's pointer: ${name(status.monitor)} at ${status.x}, ${status.y}.  ` +
+    `Computer A's cursor was moved onto: ${name(status.osA)}.  Computer B's: ${name(status.osB)}.`;
+}
+
+/* The Relative ticks are stored together as one bit mask */
+function layoutSyncRelative() {
+  const mask = layoutStatusValue(97) || 0;
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    layoutField(row, 'relative').checked = (mask >> Number(row.dataset.monitor)) & 1;
+  });
+}
+
+async function layoutRelativeChanged() {
+  let mask = 0;
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    if (layoutField(row, 'relative').checked)
+      mask |= 1 << Number(row.dataset.monitor);
+  });
+  const element = document.getElementById('layout-relative-mask');
+  element.value = mask;
+  await valueChangedHandler(element);
+}
+
+/* Refresh the live status a few times a second while connected */
+let layoutPolling = false;
+async function layoutPoll() {
+  if (layoutPolling || !device || !device.opened || layoutDrag)
+    return;
+
+  layoutPolling = true;
+  try {
+    for (const key of [91, 92, 93, 94, 95, 96])
+      await sendReport(packetType.getValMsg, [key]);
+  } catch (e) {
+  } finally {
+    layoutPolling = false;
+  }
+}
+setInterval(layoutPoll, 300);
+
 /* Portrait <-> landscape */
 async function layoutRotate(index) {
   const row = document.querySelector(`#layout-section tr[data-monitor="${index}"]`);
@@ -2314,7 +2435,11 @@ window.addEventListener('load', function () {
   if (!section || !svg)
     return;
 
-  section.addEventListener('input', layoutRender);
+  section.addEventListener('input', event => {
+    if (event.target.id === 'layout-relative-mask')
+      layoutSyncRelative();
+    layoutRender();
+  });
   section.addEventListener('change', layoutRender);
   svg.addEventListener('pointerdown', layoutPointerDown);
   svg.addEventListener('pointermove', layoutPointerMove);

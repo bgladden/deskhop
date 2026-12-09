@@ -10,6 +10,10 @@ static int nrep; static mouse_report_t reps[512]; static uint8_t rep_out[512];
 void output_mouse_report(mouse_report_t *r, device_t *s) { rep_out[nrep] = s->active_output; reps[nrep++] = *r; }
 void set_active_output(device_t *s, uint8_t o) { s->active_output = o; }
 float calculate_mouse_acceleration_factor(int32_t x, int32_t y) { return 1.0f; }
+static int status_packets;
+void queue_packet(const uint8_t *d, enum packet_type_e t, int len) { status_packets++; }
+static uint64_t fake_time;
+uint64_t time_us_64(void) { return fake_time += 1000; }
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("    FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 static mouse_report_t *last(void) { return &reps[nrep-1]; }
@@ -100,6 +104,25 @@ int main(void) {
     px(-1920, 0); show("B (Windows) primary");
     CHECK(last()->mode == ABSOLUTE && !s->relative_mouse, "absolute on the primary display");
     s->config.output[1].os = MACOS;
+
+    printf("Live status for the config page\n");
+    s->active_output = OUTPUT_A; step(0, 0, 0);
+    CHECK(s->layout_status.active == 1 && s->layout_status.monitor <= 1, "status shows pointer on an A monitor (%d)", s->layout_status.monitor);
+    CHECK(status_packets > 0, "status sent to the other board");
+
+    printf("macOS fallback: lower display driven with relative movement\n");
+    s->config.layout_relative = 1 << 1;            /* A2 relative */
+    px(0, -3000); px(-3000, 0); px(1280, 720);     /* A1, middle */
+    CHECK(s->layout_status.monitor == 0 && last()->mode == ABSOLUTE, "absolute on A1");
+    px(0, 800); show("down into A2 (relative)");
+    CHECK(s->layout_status.monitor == 1 && last()->mode == RELATIVE, "relative on A2");
+    int down_nudges = 0; for (int i = 0; i < nrep; i++) if (reps[i].mode == RELATIVE && reps[i].x == 0 && reps[i].y == 10) down_nudges++;
+    CHECK(down_nudges == 5, "crossing down still nudges across (%d)", down_nudges);
+    px(0, -100); show("back up into A1");
+    int big = 0, up_nudges = 0; for (int i = 0; i < nrep; i++) { if (reps[i].mode == RELATIVE && (abs(reps[i].y) >= 100)) big++; if (reps[i].mode == RELATIVE && reps[i].y == -10) up_nudges++; }
+    CHECK(s->layout_status.monitor == 0 && last()->mode == ABSOLUTE, "absolute again on A1");
+    CHECK(big == 0 && up_nudges == 5, "leaving a relative display only nudges (big=%d nudges=%d)", big, up_nudges);
+    s->config.layout_relative = 0;
 
     printf("Layout disabled or incomplete\n");
     s->config.layout_enabled = 0; CHECK(!layout_active(s), "disabled -> classic mode");

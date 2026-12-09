@@ -44,6 +44,15 @@ typedef struct {
     uint16_t h;
 } monitor_t;
 
+/* What the custom layout is doing right now, for the config page */
+typedef struct {
+    uint8_t active;     // Custom layout in use
+    uint8_t monitor;    // Monitor DeskHop's pointer is on (0xFF = none)
+    uint8_t os_mon[2];  // Display each computer's own cursor was last moved onto (0xFF = unknown)
+    int16_t x;          // Pointer position on the canvas, in pixels
+    int16_t y;
+} layout_status_t;
+
 typedef struct {
     uint8_t mode;
     uint8_t only_if_inactive;

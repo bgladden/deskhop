@@ -17,13 +17,29 @@
       On macOS use the "looks like" resolution from System Settings &gt; Displays, and arrange each computer's
       own monitors the same way as in its display settings. Windows needs one monitor marked as main.
       Leave the box unticked for the classic left/right behaviour. Changes apply right away; Save keeps them.
+      While connected, a red dot shows where DeskHop thinks the pointer is, and a dashed outline marks the display it
+      has moved each computer's own cursor onto. Move the mouse and watch them.
+      If the pointer won't cross onto one of a Mac's monitors, tick Relative for that monitor.
     </p>
 
     <svg id="layout-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
 
+    <div id="layout-status" class="layout-status">Connect to see where DeskHop thinks the pointer is.</div>
+
+    <!-- Live status, refreshed while connected -->
+    <div style="display: none;">
+      <input class="api" type="number" data-type="uint8" data-key="91" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="92" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="93" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="94" readonly />
+      <input class="api" type="number" data-type="int16" data-key="95" readonly />
+      <input class="api" type="number" data-type="int16" data-key="96" readonly />
+      <input class="api" type="number" data-type="uint8" data-key="97" id="layout-relative-mask" onchange="valueChangedHandler(this)" />
+    </div>
+
     <table class="layout-table">
       <thead>
-        <tr><th>#</th><th>Computer</th><th>Width</th><th>Height</th><th>X</th><th>Y</th><th>Main</th><th></th></tr>
+        <tr><th>#</th><th>Computer</th><th>Width</th><th>Height</th><th>X</th><th>Y</th><th>Main</th><th title="macOS: move the cursor on this monitor with plain relative movement instead of exact positions. Try this if the pointer won't cross onto this monitor.">Relative</th><th></th></tr>
       </thead>
       <tbody>
       {% for m in layout_monitors %}
@@ -41,6 +57,7 @@
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="{{ m.base + 2 }}" data-field="x" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="number" min="-30000" max="30000" data-type="int16" data-key="{{ m.base + 3 }}" data-field="y" onchange="valueChangedHandler(this)" /></td>
           <td><input class="api" type="checkbox" data-type="uint8" data-key="{{ m.base + 1 }}" data-field="flags" onchange="valueChangedHandler(this)" /></td>
+          <td><input type="checkbox" data-field="relative" onchange="layoutRelativeChanged()" /></td>
           <td><button type="button" class="button button-outline layout-rotate" onclick="layoutRotate({{ loop.index0 }})" title="Swap width and height (portrait / landscape)">Rotate</button></td>
         </tr>
       {% endfor %}

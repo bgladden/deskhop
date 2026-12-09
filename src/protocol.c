@@ -71,6 +71,15 @@ const field_map_t api_field_map[] = {
 
     /* Custom screen layout */
     { 90, false, UINT8,  1, offsetof(device_t, config.layout_enabled) },
+    { 97, false, UINT8,  1, offsetof(device_t, config.layout_relative) },
+
+    /* Custom screen layout, live status */
+    { 91, true,  UINT8,  1, offsetof(device_t, layout_status.active) },
+    { 92, true,  UINT8,  1, offsetof(device_t, layout_status.monitor) },
+    { 93, true,  UINT8,  1, offsetof(device_t, layout_status.os_mon[0]) },
+    { 94, true,  UINT8,  1, offsetof(device_t, layout_status.os_mon[1]) },
+    { 95, true,  INT16,  2, offsetof(device_t, layout_status.x) },
+    { 96, true,  INT16,  2, offsetof(device_t, layout_status.y) },
     { 100, false, UINT8,  1, offsetof(device_t, config.monitors[0].output) },
     { 101, false, UINT8,  1, offsetof(device_t, config.monitors[0].flags) },
     { 102, false, INT16,  2, offsetof(device_t, config.monitors[0].x) },

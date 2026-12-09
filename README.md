@@ -135,6 +135,11 @@ How the pointer is placed depends on the OS:
 - **Windows**: the main monitor is absolute, the others use relative movement (as in the classic mode), so the position
   on those can drift slightly.
 
+While the config page is connected, a red dot in the layout shows where DeskHop thinks the pointer is, and a dashed
+outline marks the display it has moved each computer's own cursor onto. If the pointer won't cross onto one of a Mac's
+monitors, tick **Relative** for that monitor: DeskHop then moves the cursor there with plain relative movement, like it
+does for Windows, which is less exact but doesn't depend on placing the cursor on that display.
+
 DeskHop assumes the cursor of each computer starts on that computer's main monitor (or its first one). If you move it
 with another mouse or trackpad, DeskHop doesn't know, and the next crossing may land on the wrong display until you
 move back across an edge. Gaming mode keeps its usual behaviour. Untick the box to go back to the classic layout.
