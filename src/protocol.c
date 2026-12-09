@@ -62,6 +62,7 @@ const field_map_t api_field_map[] = {
     /* Firmware */
     { 78, true,  UINT16, 2, offsetof(device_t, _running_fw.version) },
     { 79, true,  UINT32, 4, offsetof(device_t, _running_fw.checksum) },
+    { 99, true,  UINT16, 2, offsetof(device_t, other_fw_version) },
 
     { 80, true,  UINT8,  1, offsetof(device_t, keyboard_connected) },
     { 81, true,  UINT8,  1, offsetof(device_t, switch_lock) },

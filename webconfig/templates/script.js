@@ -495,6 +495,13 @@ function layoutProblems(monitors, status) {
         problems.push(`${a.label} and ${b.label} overlap. Monitors should only touch at their edges.`);
     }
 
+  /* Both boards must run the same firmware; the layout runs on the board with the mouse */
+  const ownVersion = document.querySelector('[data-key="78"]'), otherVersion = document.querySelector('[data-key="99"]');
+  if (ownVersion && otherVersion && ownVersion.value && otherVersion.value && !otherVersion.value.startsWith('v-') && ownVersion.value !== otherVersion.value)
+    problems.push(`The two DeskHop boards run different firmware: this one ${ownVersion.value}, the other one ${otherVersion.value}. ` +
+                  'The layout runs on the board the mouse is plugged into, so flash the same firmware onto <b>each board separately</b> ' +
+                  '(hold the Pico button while plugging it into its computer, then copy the .uf2 onto the RPI-RP2 drive).');
+
   if (gaming && gaming.checked)
     problems.push('<b>Gaming Mode Default ON</b> is ticked under Common Config. Gaming mode turns the custom layout off.');
 
