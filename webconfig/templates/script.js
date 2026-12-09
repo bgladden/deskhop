@@ -442,20 +442,97 @@ function layoutStatus() {
   };
 }
 
-function layoutStatusText(monitors, status) {
-  const box = document.getElementById('layout-status');
-  if (!box || layoutStatusValue(91) === null)
-    return;
+/* Same rule as the firmware: edges this close (pixels) count as touching */
+const layoutMaxGap = 64;
 
-  const name = index => { const m = monitors.find(m => m.index === index); return m ? m.label : 'unknown'; };
+function layoutTouching(a, b) {
+  const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  const sideBySide = overlapY > 0 && (Math.abs(b.x - (a.x + a.w)) <= layoutMaxGap || Math.abs(a.x - (b.x + b.w)) <= layoutMaxGap);
+  const stacked = overlapX > 0 && (Math.abs(b.y - (a.y + a.h)) <= layoutMaxGap || Math.abs(a.y - (b.y + b.h)) <= layoutMaxGap);
+  return sideBySide || stacked;
+}
 
-  if (!status.active) {
-    box.textContent = 'Custom layout is not in use yet. Tick the box, add monitors for both computers, then move the mouse.';
-    return;
+let layoutConnectedAt = null;
+
+/* Plain-language check of everything that stops the custom layout from working */
+function layoutProblems(monitors, status) {
+  const problems = [];
+  const connected = typeof device !== 'undefined' && device && device.opened;
+  const enabled = document.querySelector('[data-key="90"]').checked;
+  const gaming = document.querySelector('[data-key="83"]');
+
+  if (!connected)
+    problems.push('Not connected to DeskHop. Click <b>Connect</b> in the menu on the left (and pick DeskHop in the window that pops up).');
+
+  if (!enabled)
+    problems.push('The custom layout is switched off. Tick <b>Use custom screen layout</b> above.');
+
+  for (const [output, name] of [[0, 'A'], [1, 'B']]) {
+    if (!monitors.some(m => m.output === output))
+      problems.push(`Computer ${name} has no monitors. Add at least one row with Computer set to <b>${name}</b> and its width and height. ` +
+                    'Both computers need their monitors entered, or DeskHop keeps using the classic mode.');
   }
 
-  box.textContent = `DeskHop's pointer: ${name(status.monitor)} at ${status.x}, ${status.y}.  ` +
-    `Computer A's cursor was moved onto: ${name(status.osA)}.  Computer B's: ${name(status.osB)}.`;
+  document.querySelectorAll('#layout-section tr[data-monitor]').forEach(row => {
+    const output = Number(layoutField(row, 'output').value);
+    const w = Number(layoutField(row, 'w').value), h = Number(layoutField(row, 'h').value);
+    if ((output === 0 || output === 1) && (!(w > 0) || !(h > 0)))
+      problems.push(`Row ${Number(row.dataset.monitor) + 1} is set to computer ${output === 0 ? 'A' : 'B'} but has no width or height, so it is ignored.`);
+  });
+
+  for (const m of monitors) {
+    if (monitors.length > 1 && !monitors.some(o => o !== m && layoutTouching(m, o)))
+      problems.push(`${m.label} doesn't touch any other monitor, so the pointer can never get onto it. Drag it until it sits right against another one.`);
+  }
+
+  for (let i = 0; i < monitors.length; i++)
+    for (let j = i + 1; j < monitors.length; j++) {
+      const a = monitors[i], b = monitors[j];
+      const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (overlapX > layoutMaxGap && overlapY > layoutMaxGap)
+        problems.push(`${a.label} and ${b.label} overlap. Monitors should only touch at their edges.`);
+    }
+
+  if (gaming && gaming.checked)
+    problems.push('<b>Gaming Mode Default ON</b> is ticked under Common Config. Gaming mode turns the custom layout off.');
+
+  if (connected && !problems.length) {
+    if (layoutStatusValue(91) === null) {
+      if (layoutConnectedAt && Date.now() - layoutConnectedAt > 3000)
+        problems.push('DeskHop is not answering the live status requests. Click <b>Read</b>; if this stays, tell Claude.');
+    } else if (!status.active) {
+      problems.push('Everything here looks right, but DeskHop has not used the custom layout yet. <b>Move the mouse</b> a little. ' +
+                    'If this message stays while the mouse moves, click <b>Save</b>, then <b>Exit</b>, wait for both computers to see DeskHop again, and re-open this page.');
+    }
+  }
+
+  return problems;
+}
+
+function layoutStatusText(monitors, status) {
+  const check = document.getElementById('layout-check');
+  const box = document.getElementById('layout-status');
+  if (!check || !box)
+    return;
+
+  const problems = layoutProblems(monitors, status);
+
+  if (problems.length) {
+    check.className = 'layout-check problem';
+    check.innerHTML = '<b>Not working yet:</b><ul>' + problems.map(p => `<li>${p}</li>`).join('') + '</ul>';
+  } else {
+    check.className = 'layout-check ok';
+    check.innerHTML = '<b>Custom layout is active.</b> Move the mouse: the red dot follows the pointer. ' +
+                      'If the dot crosses onto a monitor but the cursor on that Mac does not, tick <b>Relative</b> for that monitor and click <b>Save</b>.';
+  }
+
+  const name = index => { const m = monitors.find(m => m.index === index); return m ? m.label : 'unknown'; };
+  box.textContent = status.active
+    ? `DeskHop's pointer: ${name(status.monitor)} at ${status.x}, ${status.y}.  ` +
+      `Computer A's cursor was moved onto: ${name(status.osA)}.  Computer B's: ${name(status.osB)}.`
+    : '';
 }
 
 /* The Relative ticks are stored together as one bit mask */
@@ -493,6 +570,12 @@ async function layoutPoll() {
   }
 }
 setInterval(layoutPoll, 300);
+setInterval(() => {
+  if (typeof device !== 'undefined' && device && device.opened && !layoutConnectedAt)
+    layoutConnectedAt = Date.now();
+  if (!layoutDrag)
+    layoutRender();
+}, 1000);
 
 /* Portrait <-> landscape */
 async function layoutRotate(index) {

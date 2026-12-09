@@ -672,6 +672,11 @@ img {
 #layout-canvas rect.monitor.dragging { cursor: grabbing; opacity: 0.8; }
 #layout-canvas text { fill: #384955; pointer-events: none; font-weight: bold; }
 .layout-table { margin-top: 1em; }
+.layout-check { font-size: 1.6rem; padding: 0.8em 1.2em; margin: 0.6em 0 1em 0; border-radius: 6px; border: 2px solid; }
+.layout-check.problem { background: #fff4d6; border-color: #e0a800; color: #5c4400; }
+.layout-check.ok { background: #e6f6dd; border-color: #5e9f41; color: #2d5a1b; }
+.layout-check ul { margin: 0.4em 0 0 1.2em; }
+.layout-check li { margin-bottom: 0.2em; }
 .layout-status { font-size: 1.4rem; margin-top: 0.6em; color: #384955; min-height: 2em; }
 #layout-canvas rect.monitor.current { stroke: #d33; stroke-width: 4; }
 #layout-canvas rect.os-cursor { fill: none; stroke: #d33; stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; pointer-events: none; }
